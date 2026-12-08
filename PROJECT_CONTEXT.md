@@ -85,14 +85,15 @@
   - Thêm kịch bản demo mới tuân thủ `DemoScenarioId` / `OfficeStateSnapshot`.
   - Tinh chỉnh ánh sáng, vật liệu, hiệu ứng 3D, layout HUD trong `src/`.
   - Bổ sung unit test trong `tests/`.
+  - Tự động thực hiện quy trình Pull Request sau khi thay đổi đã pass đầy đủ `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`: tạo nhánh mới → commit → `git push` → mở PR (`gh pr create`) → merge vào `main` (`gh pr merge --merge --delete-branch`) → `git pull origin main`, không cần hỏi lại trước khi push/merge PR (vẫn tuyệt đối không force push hoặc sửa lịch sử Git).
 
 ## 9. Git workflow
 - Nhánh chính, quy ước đặt tên nhánh:
   - Nhánh chính: `main`
-  - Nhánh tính năng / sửa lỗi: `feat/<ten>`, `fix/<ten>`, `chore/<ten>` (ví dụ `feat/backend-hooks`, `feat/frontend-3d`)
-- Quy ước commit: **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`)
-- Ai được push/merge: chỉ sau khi người dùng đồng ý (qua PO)
-- Quy trình PR / review: chạy `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` trước khi bàn giao Techlead review cổng cuối.
+  - Nhánh tính năng / sửa lỗi / tài liệu: `feat/<ten>`, `fix/<ten>`, `chore/<ten>`, `docs/<ten>`, `style/<ten>` (ví dụ `feat/backend-hooks`, `docs/bilingual-readme-showcase`)
+- Quy ước commit: **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `style:`, `test:`)
+- Ai được push/merge: Techlead được phép tự động push nhánh mới, tạo PR và merge PR vào `main` sau khi pass cổng chất lượng cuối (theo quy tắc auto PR đã được người dùng phê duyệt); **không** force push hay sửa lịch sử Git.
+- Quy trình PR / review: chạy tuần tự `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` để Techlead duyệt cổng cuối → tạo nhánh phụ → commit → push → `gh pr create` → `gh pr merge --merge --delete-branch` → chuyển về `main` và chạy `git pull origin main`.
 
 ## 10. Tài liệu
 - Nơi đặt tài liệu: `docs/` (hiện có `docs/architecture.md`), `PROJECT_CONTEXT.md`, `README.md` (nếu bổ sung).
@@ -103,3 +104,4 @@
 - **Chọn TypeScript ~5.9.3 (thay vì 7.0.x)**: Tương thích hoàn toàn với `typescript-eslint@8.x`, Vite 8 và Vitest 5.
 - **Chọn `scripts/hook-bridge.mjs` bằng pure Node ESM**: Thời gian khởi chạy nhanh (~30-50ms) so với spawn `tsx`, đảm bảo đáp ứng giới hạn timeout 2s của Antigravity hooks và fail-open an toàn.
 - **Tách ranh giới làm việc song song**: `shared/protocol.ts` chốt trước; Backend sở hữu `server/`, `scripts/`, `.agents/hooks.json`; Frontend sở hữu `src/`, `index.html`.
+- **Quy ước Auto Pull Request & Merge vào `main`**: Mọi thay đổi sau khi pass đầy đủ `typecheck`, `lint`, `test`, `build` được tự động tạo nhánh → commit → push → mở PR → merge vào `main` → xóa nhánh phụ và đồng bộ `main` mà không cần hỏi lại trước khi push/merge PR (vẫn giữ nguyên quy tắc không force push và không sửa lịch sử Git).
