@@ -613,7 +613,7 @@ export function OfficeCanvas({
                   {getStatusLabel(status)}
                 </span>
                 {roomState.lastTool && status !== "idle" && (
-                  <span className="max-w-[95px] truncate rounded bg-slate-100 px-1 font-mono text-[8.5px] text-slate-700">
+                  <span className="max-w-23.75 truncate rounded bg-slate-100 px-1 font-mono text-[8.5px] text-slate-700">
                     {roomState.lastTool}
                   </span>
                 )}
