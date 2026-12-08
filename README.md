@@ -16,6 +16,7 @@ Trung tâm điều khiển mô phỏng văn phòng AI **3D Isometric** (Three.js
 ## 2. Yêu cầu & Cài đặt nhanh
 
 ### Yêu cầu môi trường
+
 - **Node.js >= 18** (hỗ trợ `fetch` và `AbortSignal.timeout`; dự án phát triển trên Node.js v24)
 - **npm** (đi kèm Node.js)
 
@@ -30,21 +31,22 @@ npm run dev:all
 ```
 
 Sau khi khởi động thành công, mở trình duyệt tại:
+
 - **Giao diện 3D**: [http://localhost:5173](http://localhost:5173)
 - **Backend Health Check**: [http://127.0.0.1:3001/api/health](http://127.0.0.1:3001/api/health)
 
 ### Các lệnh npm khác
 
-| Lệnh | Mô tả |
-| :--- | :--- |
-| `npm run dev:all` | Chạy đồng thời Vite dev (`:5173`) và Telemetry server (`:3001`) |
-| `npm run dev` | Chỉ chạy Frontend Vite (`:5173`, proxy `/api` và `/ws` sang `127.0.0.1:3001`) |
-| `npm run server` | Chỉ chạy Backend Express + WebSocket (`:3001`) với `tsx watch` |
+| Lệnh                 | Mô tả                                                                                               |
+| :-------------------- | :---------------------------------------------------------------------------------------------------- |
+| `npm run dev:all`   | Chạy đồng thời Vite dev (`:5173`) và Telemetry server (`:3001`)                              |
+| `npm run dev`       | Chỉ chạy Frontend Vite (`:5173`, proxy `/api` và `/ws` sang `127.0.0.1:3001`)              |
+| `npm run server`    | Chỉ chạy Backend Express + WebSocket (`:3001`) với `tsx watch`                                 |
 | `npm run typecheck` | Kiểm tra kiểu TypeScript cho cả Frontend (`tsconfig.json`) và Server (`tsconfig.server.json`) |
-| `npm run lint` | Kiểm tra ESLint toàn bộ dự án |
-| `npm run test` | Chạy bộ unit & integration test bằng Vitest |
-| `npm run build` | Build production Frontend ra thư mục `dist/` |
-| `npm run preview` | Xem trước bản build production |
+| `npm run lint`      | Kiểm tra ESLint toàn bộ dự án                                                                    |
+| `npm run test`      | Chạy bộ unit & integration test bằng Vitest                                                        |
+| `npm run build`     | Build production Frontend ra thư mục `dist/`                                                      |
+| `npm run preview`   | Xem trước bản build production                                                                     |
 
 ---
 
@@ -70,24 +72,26 @@ src/ (React 19 + Three.js + Tailwind CSS v4 tại :5173)
 
 ### Danh sách 8 phòng ban (khớp `shared/protocol.ts`)
 
-| `RoomId` | Tên hiển thị trên 3D | Nhãn ngắn (`shortLabel`) | Vai trò | Chức năng chính |
-| :--- | :--- | :--- | :--- | :--- |
-| `second-brain` | **Phòng Điều Phối (PO)** | `PO HUB` | Product Owner / Orchestrator | Trung tâm điều phối tổng thể, nhận yêu cầu, giao việc tới các phòng chuyên môn và tổng hợp kết quả |
-| `ba` | **Phòng Nghiệp Vụ (BA)** | `BA` | Business Analyst | Làm rõ yêu cầu, xác định tiêu chí chấp nhận và phân tích dữ liệu nghiệp vụ |
-| `techlead` | **Phòng Kiến Trúc (Techlead)** | `TECHLEAD` | Technical Lead | Thiết kế kiến trúc, review code, tối ưu hiệu năng, quản lý Git và cổng chất lượng cuối |
-| `research` | **Phòng Nghiên Cứu (Research)** | `RESEARCH` | Docs & Web Intelligence | Tìm kiếm tài liệu, tra cứu web, đánh giá thư viện và thử nghiệm kỹ thuật mới |
-| `backend` | **Phòng Backend & API** | `BACKEND` | Backend Engineer | Phát triển REST API, WebSocket hub, logic máy chủ, xử lý trạng thái và hook bridge |
-| `frontend` | **Phòng Frontend & UI** | `FRONTEND` | Frontend Engineer | Xây dựng giao diện 3D Three.js, bảng điều khiển HUD và trải nghiệm tương tác người dùng |
-| `auditor` | **Phòng Bảo Mật (Auditor)** | `AUDITOR` | Security Auditor | Kiểm tra bảo mật (chỉ đọc), rà soát phân quyền, IDOR và xác thực dữ liệu đầu vào |
-| `qa-tester` | **Phòng Kiểm Thử (QA)** | `QA` | QA Tester | Lập kế hoạch kiểm thử, chạy test tự động, kiểm thử hồi quy và tái hiện lỗi |
+| `RoomId`       | Tên hiển thị trên 3D                 | Nhãn ngắn (`shortLabel`) | Vai trò                     | Chức năng chính                                                                                                     |
+| :--------------- | :--------------------------------------- | :--------------------------- | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| `second-brain` | **Phòng Điều Phối (PO)**       | `PO HUB`                   | Product Owner / Orchestrator | Trung tâm điều phối tổng thể, nhận yêu cầu, giao việc tới các phòng chuyên môn và tổng hợp kết quả |
+| `ba`           | **Phòng Nghiệp Vụ (BA)**        | `BA`                       | Business Analyst             | Làm rõ yêu cầu, xác định tiêu chí chấp nhận và phân tích dữ liệu nghiệp vụ                           |
+| `techlead`     | **Phòng Kiến Trúc (Techlead)**  | `TECHLEAD`                 | Technical Lead               | Thiết kế kiến trúc, review code, tối ưu hiệu năng, quản lý Git và cổng chất lượng cuối                 |
+| `research`     | **Phòng Nghiên Cứu (Research)** | `RESEARCH`                 | Docs & Web Intelligence      | Tìm kiếm tài liệu, tra cứu web, đánh giá thư viện và thử nghiệm kỹ thuật mới                           |
+| `backend`      | **Phòng Backend & API**           | `BACKEND`                  | Backend Engineer             | Phát triển REST API, WebSocket hub, logic máy chủ, xử lý trạng thái và hook bridge                            |
+| `frontend`     | **Phòng Frontend & UI**           | `FRONTEND`                 | Frontend Engineer            | Xây dựng giao diện 3D Three.js, bảng điều khiển HUD và trải nghiệm tương tác người dùng                |
+| `auditor`      | **Phòng Bảo Mật (Auditor)**     | `AUDITOR`                  | Security Auditor             | Kiểm tra bảo mật (chỉ đọc), rà soát phân quyền, IDOR và xác thực dữ liệu đầu vào                     |
+| `qa-tester`    | **Phòng Kiểm Thử (QA)**         | `QA`                       | QA Tester                    | Lập kế hoạch kiểm thử, chạy test tự động, kiểm thử hồi quy và tái hiện lỗi                             |
 
 ### Trực quan hóa hoạt động trong 3D
+
 - **Di chuyển nhân vật giữa các phòng**: Khi có liên kết chéo (`delegation`, `tool`, `report`, `error`), nhân vật tại phòng nguồn sẽ đứng dậy đi bộ sang phòng đích (`to-target`), thực hiện động tác bàn giao (`delivering`) rồi quay về bàn làm việc (`returning`), đi kèm đường tia cong mang gói dữ liệu bay giữa 2 phòng.
 - **Màn hình động (`CanvasTexture`)**:
   - Hub trung tâm có 3 màn hình sống động (sóng tín hiệu `NET // SIGNAL STREAM`, radar 7 phòng `SECOND BRAIN`, và log/biểu đồ `TELEMETRY // OPS`).
   - Mỗi phòng chuyên môn có 2 màn hình (`TERMINAL // LIVE` và biểu đồ cột/vòng tiến độ trạng thái), tự đổi màu và tốc độ animation theo trạng thái `idle` (xám), `working` (màu phòng), `waiting` (vàng), `error` (đỏ).
 
 ### 2 Chế độ hoạt động
+
 1. **Live Hooks (`mode: "live"`)**: Mặc định khi khởi động server; hiển thị trực tiếp mọi sự kiện từ Antigravity Hooks. Nếu một phòng ở trạng thái `working`/`waiting` quá 25 giây không có event mới, hệ thống tự động đưa về `idle` (TTL decay) để tránh kẹt trạng thái.
 2. **Demo / Simulate (`mode: "demo"`)**: Chọn 1 trong 4 kịch bản (`Feature Pipeline`, `Bugfix Flow`, `Security Audit`, `Error & Recovery`), nhấn **Auto Demo** để chạy tự động hoặc **Step** để đi từng bước. Nếu server backend chưa bật, Frontend tự kích hoạt **Offline Demo** để vẫn xem được đầy đủ hiệu ứng 3D.
 
@@ -111,7 +115,7 @@ Bạn có thể dùng một cửa sổ `AI Office 3D` duy nhất để quan sát
 
 ### File `.agents/hooks.json` mẫu (dùng ngay)
 
-Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `e:/test/ai-office-3d` nếu bạn clone repo ở thư mục khác):
+Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `<PATH_TO_AI_OFFICE_3D>` bằng đường dẫn tuyệt đối tới thư mục bạn đã clone repo `ai-office-3d`, ví dụ `D:/projects/ai-office-3d` trên Windows hoặc `/Users/you/projects/ai-office-3d` trên macOS/Linux):
 
 ```json
 {
@@ -119,7 +123,7 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
     "SessionStart": [
       {
         "type": "command",
-        "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs SessionStart",
+        "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs SessionStart",
         "timeout": 2
       }
     ],
@@ -129,7 +133,7 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
         "hooks": [
           {
             "type": "command",
-            "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs PreToolUse",
+            "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs PreToolUse",
             "timeout": 2
           }
         ]
@@ -141,7 +145,7 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
         "hooks": [
           {
             "type": "command",
-            "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs PostToolUse",
+            "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs PostToolUse",
             "timeout": 2
           }
         ]
@@ -150,21 +154,21 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
     "PreInvocation": [
       {
         "type": "command",
-        "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs PreInvocation",
+        "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs PreInvocation",
         "timeout": 2
       }
     ],
     "PostInvocation": [
       {
         "type": "command",
-        "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs PostInvocation",
+        "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs PostInvocation",
         "timeout": 2
       }
     ],
     "Stop": [
       {
         "type": "command",
-        "command": "node e:/test/ai-office-3d/scripts/hook-bridge.mjs Stop",
+        "command": "node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs Stop",
         "timeout": 2
       }
     ]
@@ -172,7 +176,7 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
 }
 ```
 
-> **Lưu ý quan trọng về đường dẫn:** Antigravity thực thi lệnh hook với thư mục làm việc (`cwd`) nằm tại `.agents/`. Vì vậy, bên trong chính repo `ai-office-3d` mới dùng đường dẫn tương đối `node ../scripts/hook-bridge.mjs <Event>`, còn khi kết nối từ **project khác** bạn **bắt buộc phải dùng đường dẫn tuyệt đối** `node e:/test/ai-office-3d/scripts/hook-bridge.mjs <Event>` (nên dùng dấu `/` để tránh lỗi escape `\` trong JSON trên Windows).
+> **Lưu ý quan trọng về đường dẫn:** Antigravity thực thi lệnh hook với thư mục làm việc (`cwd`) nằm tại `.agents/`. Vì vậy, bên trong chính repo `ai-office-3d` mới dùng đường dẫn tương đối `node ../scripts/hook-bridge.mjs <Event>`, còn khi kết nối từ **project khác** bạn **bắt buộc phải dùng đường dẫn tuyệt đối** `node <PATH_TO_AI_OFFICE_3D>/scripts/hook-bridge.mjs <Event>` (nên dùng dấu `/` để tránh lỗi escape `\` trong JSON trên Windows).
 
 ### Cách kích hoạt
 
@@ -203,12 +207,12 @@ Tạo file `.agents/hooks.json` trong project khác với nội dung sau (thay `
 
 ## 5. Tùy chỉnh & Biến môi trường
 
-| Biến môi trường | Mặc định | Thành phần sử dụng | Mô tả |
-| :--- | :--- | :--- | :--- |
-| `PORT` | `3001` | `server/index.ts` | Cổng lắng nghe của Express REST API & WebSocket `/ws` |
-| `HOST` | `127.0.0.1` | `server/index.ts` | Địa chỉ bind của backend server (mặc định loopback IPv4) |
-| `AI_OFFICE_HOOK_URL` | `http://127.0.0.1:3001/api/hooks` | `scripts/hook-bridge.mjs` | Endpoint đích nhận hook payload nếu bạn đổi `PORT` hoặc `HOST` của server |
-| `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3001,http://127.0.0.1:3001` | `server/index.ts` | Danh sách Origin được phép gọi CORS và kết nối WebSocket `/ws` (phân cách bởi dấu `,`) |
+| Biến môi trường    | Mặc định                                                                                 | Thành phần sử dụng      | Mô tả                                                                                                 |
+| :--------------------- | :------------------------------------------------------------------------------------------ | :-------------------------- | :------------------------------------------------------------------------------------------------------ |
+| `PORT`               | `3001`                                                                                    | `server/index.ts`         | Cổng lắng nghe của Express REST API & WebSocket `/ws`                                              |
+| `HOST`               | `127.0.0.1`                                                                               | `server/index.ts`         | Địa chỉ bind của backend server (mặc định loopback IPv4)                                         |
+| `AI_OFFICE_HOOK_URL` | `http://127.0.0.1:3001/api/hooks`                                                         | `scripts/hook-bridge.mjs` | Endpoint đích nhận hook payload nếu bạn đổi `PORT` hoặc `HOST` của server                  |
+| `ALLOWED_ORIGINS`    | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3001,http://127.0.0.1:3001` | `server/index.ts`         | Danh sách Origin được phép gọi CORS và kết nối WebSocket `/ws` (phân cách bởi dấu `,`) |
 
 Ví dụ chạy server trên cổng khác (ví dụ `3002`) trong PowerShell:
 
