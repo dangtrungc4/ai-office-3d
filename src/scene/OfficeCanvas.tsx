@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   type ActiveLink,
   type LinkKind,
@@ -8,16 +8,21 @@ import {
   ROOM_DEFINITIONS,
   ROOM_LIST,
   type RoomId,
-} from '../../shared/protocol';
+} from "../../shared/protocol";
+import { getStatusLabel } from "../utils/officeState";
 import {
   type RoomRig,
+  animateCharacterDeliver,
+  animateCharacterWalk,
   animateRoomRig,
   buildRoomRig,
   createCircuitTraces,
   createEnvironmentGrid,
   disposeObject3D,
-} from './officeGeometry';
-import { getStatusLabel } from '../utils/officeState';
+  lerpAngle,
+  updateHubScreens,
+  updateSpecialistScreens,
+} from "./officeGeometry";
 
 interface OfficeCanvasProps {
   snapshot: OfficeStateSnapshot;
@@ -26,8 +31,8 @@ interface OfficeCanvasProps {
   onSelectRoom: (roomId: RoomId | null) => void;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(19, 20, 21);
-const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0.4, 0.4);
+const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 11.5, 25.5);
+const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0.2, -0.5);
 
 const LINK_COLORS: Record<LinkKind, number> = {
   delegation: 0x38bdf8,
@@ -45,6 +50,14 @@ interface ActiveLinkVisual {
   phase: number;
 }
 
+interface CharacterWalkState {
+  phase: "home" | "to-target" | "delivering" | "returning";
+  targetPos: THREE.Vector3;
+  lookAtPos: THREE.Vector3;
+  deliverTimer: number;
+  walkCycle: number;
+}
+
 export function OfficeCanvas({
   snapshot,
   selectedRoomId,
@@ -52,7 +65,9 @@ export function OfficeCanvas({
   onSelectRoom,
 }: OfficeCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const labelRefs = useRef<Partial<Record<RoomId, HTMLButtonElement | null>>>({});
+  const labelRefs = useRef<Partial<Record<RoomId, HTMLButtonElement | null>>>(
+    {},
+  );
 
   // Keep latest props in refs for the 60fps animation loop
   const snapshotRef = useRef(snapshot);
@@ -81,7 +96,11 @@ export function OfficeCanvas({
       const def = ROOM_DEFINITIONS[selectedRoomId];
       const [rx, ry, rz] = def.position;
       cameraGoalTargetRef.current = new THREE.Vector3(rx, ry + 0.8, rz);
-      cameraGoalPosRef.current = new THREE.Vector3(rx + 8.5, ry + 9.5, rz + 10.5);
+      cameraGoalPosRef.current = new THREE.Vector3(
+        rx + 8.5,
+        ry + 9.5,
+        rz + 10.5,
+      );
     }
   }, [selectedRoomId]);
 
@@ -100,24 +119,26 @@ export function OfficeCanvas({
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
 
-    // Scene setup
+    // Scene setup (cool architectural blue-slate daylight)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060913);
-    scene.fog = new THREE.FogExp2(0x060913, 0.013);
+    scene.background = new THREE.Color(0xcad6e8);
+    scene.fog = new THREE.FogExp2(0xcad6e8, 0.0085);
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 160);
+    // Camera (straight-on elevated view so the office floorplate is level & balanced)
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 160);
     camera.position.copy(DEFAULT_CAMERA_POS);
 
-    // Renderer
+    // Renderer with soft shadows
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
-      powerPreference: 'high-performance',
+      powerPreference: "high-performance",
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     // OrbitControls
@@ -135,20 +156,33 @@ export function OfficeCanvas({
       cameraGoalPosRef.current = null;
       cameraGoalTargetRef.current = null;
     };
-    controls.addEventListener('start', handleUserOrbitStart);
+    controls.addEventListener("start", handleUserOrbitStart);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0x94a3b8, 0.9);
+    // 3-Point Architectural Lighting with Real Shadows
+    const ambient = new THREE.AmbientLight(0xf1f5f9, 0.65);
     scene.add(ambient);
 
-    const hemi = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.75);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85);
     scene.add(hemi);
 
-    const dirLight = new THREE.DirectionalLight(0xe2e8f0, 1.45);
-    dirLight.position.set(16, 28, 14);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+    dirLight.position.set(16, 26, 15);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 75;
+    dirLight.shadow.camera.left = -22;
+    dirLight.shadow.camera.right = 22;
+    dirLight.shadow.camera.top = 22;
+    dirLight.shadow.camera.bottom = -22;
+    dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const hubPointLight = new THREE.PointLight(0x38bdf8, 3.2, 24, 1.4);
+    const fillLight = new THREE.DirectionalLight(0xbfdbfe, 0.55);
+    fillLight.position.set(-14, 12, -12);
+    scene.add(fillLight);
+
+    const hubPointLight = new THREE.PointLight(0x38bdf8, 1.8, 18, 1.4);
     hubPointLight.position.set(0, 3.5, 0);
     scene.add(hubPointLight);
 
@@ -159,19 +193,30 @@ export function OfficeCanvas({
     const circuitTraces = createCircuitTraces();
     scene.add(circuitTraces);
 
-    // Build 8 rooms
+    // Build 8 rooms + place their avatars in world space for cross-room walking
     const rigs: Record<RoomId, RoomRig> = {} as Record<RoomId, RoomRig>;
     const hitMeshes: THREE.Mesh[] = [];
+    const walkStates = new Map<RoomId, CharacterWalkState>();
+    const seenLinkIds = new Set<string>();
+
     for (const roomDef of ROOM_LIST) {
       const rig = buildRoomRig(roomDef);
       rigs[roomDef.id] = rig;
       hitMeshes.push(rig.hitMesh);
       scene.add(rig.group);
+      scene.add(rig.avatarGroup);
+      walkStates.set(roomDef.id, {
+        phase: "home",
+        targetPos: rig.avatarHomePos.clone(),
+        lookAtPos: rig.avatarHomePos.clone(),
+        deliverTimer: 0,
+        walkCycle: 0,
+      });
     }
 
     // Active links group
     const linksGroup = new THREE.Group();
-    linksGroup.name = 'active-links';
+    linksGroup.name = "active-links";
     scene.add(linksGroup);
 
     const activeLinkVisuals = new Map<string, ActiveLinkVisual>();
@@ -183,6 +228,40 @@ export function OfficeCanvas({
       for (const link of links) {
         if (Date.parse(link.expiresAt) <= nowMs) continue;
         validIds.add(link.id);
+
+        // Trigger character walk when a new cross-room delegation/link appears
+        if (!seenLinkIds.has(link.id)) {
+          seenLinkIds.add(link.id);
+          if (link.fromRoomId !== link.toRoomId) {
+            const fromRig = rigs[link.fromRoomId];
+            const toRig = rigs[link.toRoomId];
+            const wState = walkStates.get(link.fromRoomId);
+            if (fromRig && toRig && wState) {
+              const targetCenter = ROOM_DEFINITIONS[link.toRoomId].position;
+              const toHome = toRig.avatarHomePos;
+              // Offset visitor standing spot toward the incoming direction so it never overlaps target character
+              const dirToVisitor = new THREE.Vector3(
+                fromRig.avatarGroup.position.x - toHome.x,
+                0,
+                fromRig.avatarGroup.position.z - toHome.z,
+              );
+              if (dirToVisitor.lengthSq() < 0.01) {
+                dirToVisitor.set(1, 0, 1);
+              }
+              dirToVisitor.normalize();
+              const standPos = new THREE.Vector3(
+                targetCenter[0] + dirToVisitor.x * 2.1,
+                fromRig.avatarHomePos.y,
+                targetCenter[2] + dirToVisitor.z * 2.1,
+              );
+
+              wState.phase = "to-target";
+              wState.targetPos.copy(standPos);
+              wState.lookAtPos.copy(toHome);
+              wState.deliverTimer = 1.35;
+            }
+          }
+        }
 
         if (!activeLinkVisuals.has(link.id)) {
           const fromPos = ROOM_DEFINITIONS[link.fromRoomId].position;
@@ -256,7 +335,8 @@ export function OfficeCanvas({
       updatePointer(ev);
       raycaster.setFromCamera(pointer, camera);
       const intersects = raycaster.intersectObjects(hitMeshes, false);
-      renderer.domElement.style.cursor = intersects.length > 0 ? 'pointer' : 'grab';
+      renderer.domElement.style.cursor =
+        intersects.length > 0 ? "pointer" : "grab";
     };
 
     const onPointerUp = (ev: PointerEvent) => {
@@ -268,7 +348,9 @@ export function OfficeCanvas({
       raycaster.setFromCamera(pointer, camera);
       const intersects = raycaster.intersectObjects(hitMeshes, false);
       if (intersects.length > 0) {
-        const hitRoomId = intersects[0].object.userData.roomId as RoomId | undefined;
+        const hitRoomId = intersects[0].object.userData.roomId as
+          | RoomId
+          | undefined;
         if (hitRoomId) {
           onSelectRoomRef.current(hitRoomId);
         }
@@ -277,9 +359,9 @@ export function OfficeCanvas({
       }
     };
 
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('pointermove', onPointerMove);
-    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    renderer.domElement.addEventListener("pointermove", onPointerMove);
+    renderer.domElement.addEventListener("pointerup", onPointerUp);
 
     // ResizeObserver
     const resizeObserver = new ResizeObserver((entries) => {
@@ -298,11 +380,14 @@ export function OfficeCanvas({
     // Render loop
     const clock = new THREE.Clock();
     const projectedVec = new THREE.Vector3();
+    const WALK_SPEED = 5.4;
+    let lastScreenUpdateSec = -1;
     let animFrameId = 0;
 
     const animate = () => {
       animFrameId = window.requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
       const snap = snapshotRef.current;
       const activeSelected = selectedRoomRef.current;
 
@@ -321,11 +406,86 @@ export function OfficeCanvas({
 
       controls.update();
 
-      // Animate rooms
+      // Animate rooms & cross-room character walking state machine
       for (const roomDef of ROOM_LIST) {
         const rig = rigs[roomDef.id];
         const roomState = snap.rooms[roomDef.id];
-        animateRoomRig(rig, roomState, elapsed, activeSelected === roomDef.id);
+        const wState = walkStates.get(roomDef.id);
+        const isAtHome = !wState || wState.phase === "home";
+
+        animateRoomRig(
+          rig,
+          roomState,
+          elapsed,
+          activeSelected === roomDef.id,
+          isAtHome,
+        );
+
+        if (wState) {
+          if (wState.phase === "to-target") {
+            const dx = wState.targetPos.x - rig.avatarGroup.position.x;
+            const dz = wState.targetPos.z - rig.avatarGroup.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.14) {
+              wState.phase = "delivering";
+              wState.deliverTimer = 1.35;
+            } else {
+              const step = Math.min(dist, WALK_SPEED * dt);
+              rig.avatarGroup.position.x += (dx / dist) * step;
+              rig.avatarGroup.position.z += (dz / dist) * step;
+              const desiredYaw = Math.atan2(dx, dz);
+              rig.avatarGroup.rotation.y = lerpAngle(
+                rig.avatarGroup.rotation.y,
+                desiredYaw,
+                Math.min(1, dt * 10),
+              );
+              wState.walkCycle += dt * 11;
+              animateCharacterWalk(rig, wState.walkCycle);
+            }
+          } else if (wState.phase === "delivering") {
+            const lx = wState.lookAtPos.x - rig.avatarGroup.position.x;
+            const lz = wState.lookAtPos.z - rig.avatarGroup.position.z;
+            const desiredYaw = Math.atan2(lx, lz);
+            rig.avatarGroup.rotation.y = lerpAngle(
+              rig.avatarGroup.rotation.y,
+              desiredYaw,
+              Math.min(1, dt * 8),
+            );
+            animateCharacterDeliver(rig, elapsed);
+            wState.deliverTimer -= dt;
+            if (wState.deliverTimer <= 0) {
+              wState.phase = "returning";
+            }
+          } else if (wState.phase === "returning") {
+            const dx = rig.avatarHomePos.x - rig.avatarGroup.position.x;
+            const dz = rig.avatarHomePos.z - rig.avatarGroup.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.12) {
+              rig.avatarGroup.position.copy(rig.avatarHomePos);
+              wState.phase = "home";
+            } else {
+              const step = Math.min(dist, WALK_SPEED * dt);
+              rig.avatarGroup.position.x += (dx / dist) * step;
+              rig.avatarGroup.position.z += (dz / dist) * step;
+              const desiredYaw = Math.atan2(dx, dz);
+              rig.avatarGroup.rotation.y = lerpAngle(
+                rig.avatarGroup.rotation.y,
+                desiredYaw,
+                Math.min(1, dt * 10),
+              );
+              wState.walkCycle += dt * 11;
+              animateCharacterWalk(rig, wState.walkCycle);
+            }
+          } else {
+            // Home: smoothly settle rotation back to desk/pedestal orientation
+            rig.avatarGroup.position.copy(rig.avatarHomePos);
+            rig.avatarGroup.rotation.y = lerpAngle(
+              rig.avatarGroup.rotation.y,
+              rig.avatarHomeRotY,
+              Math.min(1, dt * 8),
+            );
+          }
+        }
       }
 
       // Sync & animate active data links
@@ -333,6 +493,25 @@ export function OfficeCanvas({
       for (const vis of activeLinkVisuals.values()) {
         const t = (elapsed * vis.speed + vis.phase) % 1;
         vis.curve.getPoint(t, vis.packet.position);
+      }
+
+      // Throttled dynamic CanvasTexture update for ALL 8 rooms' monitors (~10fps)
+      if (elapsed - lastScreenUpdateSec >= 0.1) {
+        lastScreenUpdateSec = elapsed;
+        for (const roomDef of ROOM_LIST) {
+          const rig = rigs[roomDef.id];
+          const roomStatus = snap.rooms[roomDef.id].status;
+          if (roomDef.id === "second-brain") {
+            updateHubScreens(rig, roomStatus, elapsed);
+          } else {
+            updateSpecialistScreens(
+              rig,
+              roomStatus,
+              roomDef.accentColor,
+              elapsed,
+            );
+          }
+        }
       }
 
       renderer.render(scene, camera);
@@ -347,15 +526,15 @@ export function OfficeCanvas({
         projectedVec.copy(rig.labelAnchor).project(camera);
 
         if (projectedVec.z > 1) {
-          el.style.opacity = '0';
-          el.style.pointerEvents = 'none';
+          el.style.opacity = "0";
+          el.style.pointerEvents = "none";
           continue;
         }
 
         const x = (projectedVec.x * 0.5 + 0.5) * viewW;
         const y = (-projectedVec.y * 0.5 + 0.5) * viewH;
-        el.style.opacity = '1';
-        el.style.pointerEvents = 'auto';
+        el.style.opacity = "1";
+        el.style.pointerEvents = "auto";
         el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
       }
     };
@@ -365,10 +544,10 @@ export function OfficeCanvas({
     return () => {
       window.cancelAnimationFrame(animFrameId);
       resizeObserver.disconnect();
-      controls.removeEventListener('start', handleUserOrbitStart);
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('pointermove', onPointerMove);
-      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      controls.removeEventListener("start", handleUserOrbitStart);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("pointerup", onPointerUp);
       controls.dispose();
       disposeObject3D(scene);
       renderer.dispose();
@@ -379,11 +558,11 @@ export function OfficeCanvas({
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#060913]">
+    <div className="relative h-full w-full overflow-hidden bg-[#dbe5f3]">
       {/* Three.js Canvas Mount */}
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Projected 2D Room Labels */}
+      {/* Projected 2D Room Labels (elevated above characters) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {ROOM_LIST.map((room) => {
           const roomState = snapshot.rooms[room.id];
@@ -391,13 +570,13 @@ export function OfficeCanvas({
           const status = roomState.status;
 
           const statusDotClass =
-            status === 'working'
-              ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]'
-              : status === 'waiting'
-                ? 'bg-amber-400 shadow-[0_0_8px_#f59e0b]'
-                : status === 'error'
-                  ? 'bg-rose-500 shadow-[0_0_8px_#ef4444]'
-                  : 'bg-slate-500';
+            status === "working"
+              ? "bg-sky-500 shadow-[0_0_8px_#0ea5e9]"
+              : status === "waiting"
+                ? "bg-amber-500 shadow-[0_0_8px_#f59e0b]"
+                : status === "error"
+                  ? "bg-rose-500 shadow-[0_0_8px_#ef4444]"
+                  : "bg-slate-400";
 
           return (
             <button
@@ -408,29 +587,33 @@ export function OfficeCanvas({
               }}
               onClick={() => onSelectRoom(room.id)}
               style={{
-                borderColor: isSelected ? room.accentColor : `${room.accentColor}55`,
+                borderColor: isSelected
+                  ? room.accentColor
+                  : `${room.accentColor}99`,
               }}
-              className={`absolute top-0 left-0 flex flex-col items-start gap-0.5 rounded-lg border bg-slate-950/80 px-2.5 py-1.5 text-left backdrop-blur-md transition-shadow hover:bg-slate-900/95 ${
+              className={`absolute top-0 left-0 flex flex-col items-start gap-0.5 rounded-lg border bg-white/94 px-2 py-1 text-left backdrop-blur-md transition-shadow hover:bg-white ${
                 isSelected
-                  ? 'ring-1 ring-white/40 shadow-[0_0_20px_rgba(56,189,248,0.28)]'
-                  : 'shadow-lg shadow-black/50'
+                  ? "ring-2 ring-sky-400/60 shadow-lg shadow-sky-500/20"
+                  : "shadow-md shadow-slate-900/12"
               }`}
             >
               <div className="flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-full ${statusDotClass}`} />
-                <span className="text-[11px] font-semibold tracking-wide text-slate-100 whitespace-nowrap">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${statusDotClass}`}
+                />
+                <span className="text-[10px] font-bold tracking-wide text-slate-900 whitespace-nowrap">
                   {room.name}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+              <div className="flex items-center gap-1 text-[9px] text-slate-600">
                 <span
-                  className="font-mono uppercase"
+                  className="font-mono font-semibold uppercase"
                   style={{ color: room.accentColor }}
                 >
                   {getStatusLabel(status)}
                 </span>
-                {roomState.lastTool && status !== 'idle' && (
-                  <span className="max-w-[110px] truncate rounded bg-slate-800/90 px-1 py-0.2 font-mono text-[9px] text-slate-300">
+                {roomState.lastTool && status !== "idle" && (
+                  <span className="max-w-[95px] truncate rounded bg-slate-100 px-1 font-mono text-[8.5px] text-slate-700">
                     {roomState.lastTool}
                   </span>
                 )}

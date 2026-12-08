@@ -1,41 +1,41 @@
 export const ROOM_IDS = [
-  'second-brain',
-  'ba',
-  'techlead',
-  'backend',
-  'frontend',
-  'auditor',
-  'qa-tester',
-  'research',
+  "second-brain",
+  "ba",
+  "techlead",
+  "backend",
+  "frontend",
+  "auditor",
+  "qa-tester",
+  "research",
 ] as const;
 
 export type RoomId = (typeof ROOM_IDS)[number];
 
-export const AGENT_STATUSES = ['idle', 'working', 'waiting', 'error'] as const;
+export const AGENT_STATUSES = ["idle", "working", "waiting", "error"] as const;
 export type AgentStatus = (typeof AGENT_STATUSES)[number];
 
 export const HOOK_EVENT_NAMES = [
-  'SessionStart',
-  'PreToolUse',
-  'PostToolUse',
-  'PreInvocation',
-  'PostInvocation',
-  'Stop',
+  "SessionStart",
+  "PreToolUse",
+  "PostToolUse",
+  "PreInvocation",
+  "PostInvocation",
+  "Stop",
 ] as const;
 
 export type HookEventName = (typeof HOOK_EVENT_NAMES)[number];
 
-export type OfficeMode = 'live' | 'demo';
+export type OfficeMode = "live" | "demo";
 
-export type EventSource = 'hook' | 'demo';
+export type EventSource = "hook" | "demo";
 
-export type LinkKind = 'delegation' | 'tool' | 'report' | 'error';
+export type LinkKind = "delegation" | "tool" | "report" | "error";
 
 export type DemoScenarioId =
-  | 'feature-pipeline'
-  | 'bugfix-hotfix'
-  | 'security-audit'
-  | 'error-recovery';
+  | "feature-pipeline"
+  | "bugfix-hotfix"
+  | "security-audit"
+  | "error-recovery";
 
 export interface RoomDefinition {
   id: RoomId;
@@ -52,84 +52,92 @@ export interface RoomDefinition {
 }
 
 export const ROOM_DEFINITIONS: Record<RoomId, RoomDefinition> = {
-  'second-brain': {
-    id: 'second-brain',
-    name: 'SECOND BRAIN (PO)',
-    shortLabel: 'PO HUB',
-    role: 'Product Owner / Orchestrator',
-    description: 'Central command hub dispatching tasks to specialist rooms and aggregating deliverables.',
-    accentColor: '#38bdf8',
+  "second-brain": {
+    id: "second-brain",
+    name: "Phòng Điều Phối (PO)",
+    shortLabel: "PO HUB",
+    role: "Product Owner / Orchestrator",
+    description:
+      "Trung tâm điều phối tổng thể, nhận yêu cầu, giao việc tới các phòng chuyên môn và tổng hợp kết quả.",
+    accentColor: "#38bdf8",
     position: [0, 0, 0],
     size: [5.6, 5.6],
     isHub: true,
   },
   ba: {
-    id: 'ba',
-    name: 'BA Studio',
-    shortLabel: 'BA',
-    role: 'Business Analyst',
-    description: 'Requirement clarification, acceptance criteria, and domain data discovery.',
-    accentColor: '#a855f7',
+    id: "ba",
+    name: "Phòng Nghiệp Vụ (BA)",
+    shortLabel: "BA",
+    role: "Business Analyst",
+    description:
+      "Làm rõ yêu cầu, xác định tiêu chí chấp nhận và phân tích dữ liệu nghiệp vụ.",
+    accentColor: "#a855f7",
     position: [-9.2, 0, -7.2],
     size: [4.6, 4.2],
   },
   techlead: {
-    id: 'techlead',
-    name: 'Techlead Lab',
-    shortLabel: 'TECHLEAD',
-    role: 'Technical Lead',
-    description: 'Architecture design, code review, performance tuning, Git workflow & final quality gate.',
-    accentColor: '#f59e0b',
+    id: "techlead",
+    name: "Phòng Kiến Trúc (Techlead)",
+    shortLabel: "TECHLEAD",
+    role: "Technical Lead",
+    description:
+      "Thiết kế kiến trúc, review code, tối ưu hiệu năng, quản lý Git và cổng chất lượng cuối.",
+    accentColor: "#f59e0b",
     position: [0, 0, -9.8],
     size: [4.8, 4.2],
   },
   research: {
-    id: 'research',
-    name: 'Research / Browser',
-    shortLabel: 'RESEARCH',
-    role: 'Docs & Web Intelligence',
-    description: 'External library evaluation, web browsing, doc search, and technical spike probes.',
-    accentColor: '#06b6d4',
+    id: "research",
+    name: "Phòng Nghiên Cứu (Research)",
+    shortLabel: "RESEARCH",
+    role: "Docs & Web Intelligence",
+    description:
+      "Tìm kiếm tài liệu, tra cứu web, đánh giá thư viện và thử nghiệm kỹ thuật mới.",
+    accentColor: "#06b6d4",
     position: [9.2, 0, -7.2],
     size: [4.6, 4.2],
   },
   backend: {
-    id: 'backend',
-    name: 'Backend Engine',
-    shortLabel: 'BACKEND',
-    role: 'Backend Engineer',
-    description: 'Express API, WebSocket hub, hook state machine, and hook bridge scripts.',
-    accentColor: '#10b981',
+    id: "backend",
+    name: "Phòng Backend & API",
+    shortLabel: "BACKEND",
+    role: "Backend Engineer",
+    description:
+      "Phát triển REST API, WebSocket hub, logic máy chủ, xử lý trạng thái và hook bridge.",
+    accentColor: "#10b981",
     position: [-10.4, 0, 1.6],
     size: [4.8, 4.4],
   },
   frontend: {
-    id: 'frontend',
-    name: 'Frontend Studio',
-    shortLabel: 'FRONTEND',
-    role: 'Frontend Engineer',
-    description: 'Three.js 3D command center viewport, tactical HUD, and interactive controls.',
-    accentColor: '#ec4899',
+    id: "frontend",
+    name: "Phòng Frontend & UI",
+    shortLabel: "FRONTEND",
+    role: "Frontend Engineer",
+    description:
+      "Xây dựng giao diện 3D Three.js, bảng điều khiển HUD và trải nghiệm tương tác người dùng.",
+    accentColor: "#ec4899",
     position: [10.4, 0, 1.6],
     size: [4.8, 4.4],
   },
   auditor: {
-    id: 'auditor',
-    name: 'Security Vault',
-    shortLabel: 'AUDITOR',
-    role: 'Security Auditor',
-    description: 'Read-only security inspection, authorization checks, IDOR & payload validation.',
-    accentColor: '#ef4444',
+    id: "auditor",
+    name: "Phòng Bảo Mật (Auditor)",
+    shortLabel: "AUDITOR",
+    role: "Security Auditor",
+    description:
+      "Kiểm tra bảo mật (chỉ đọc), rà soát phân quyền, IDOR và xác thực dữ liệu đầu vào.",
+    accentColor: "#ef4444",
     position: [-6.8, 0, 9.2],
     size: [4.6, 4.2],
   },
-  'qa-tester': {
-    id: 'qa-tester',
-    name: 'QA Arena',
-    shortLabel: 'QA',
-    role: 'QA Tester',
-    description: 'Test plans, automated verification, regression suites, and bug reproduction.',
-    accentColor: '#84cc16',
+  "qa-tester": {
+    id: "qa-tester",
+    name: "Phòng Kiểm Thử (QA)",
+    shortLabel: "QA",
+    role: "QA Tester",
+    description:
+      "Lập kế hoạch kiểm thử, chạy test tự động, kiểm thử hồi quy và tái hiện lỗi.",
+    accentColor: "#84cc16",
     position: [6.8, 0, 9.2],
     size: [4.6, 4.2],
   },
@@ -147,24 +155,28 @@ export interface DemoScenarioInfo {
 
 export const DEMO_SCENARIOS: readonly DemoScenarioInfo[] = [
   {
-    id: 'feature-pipeline',
-    label: 'Feature Pipeline',
-    description: 'PO -> BA -> Techlead -> Backend + Frontend -> Auditor -> QA -> Quality Gate',
+    id: "feature-pipeline",
+    label: "Feature Pipeline",
+    description:
+      "PO -> BA -> Techlead -> Backend + Frontend -> Auditor -> QA -> Quality Gate",
   },
   {
-    id: 'bugfix-hotfix',
-    label: 'Bugfix Flow',
-    description: 'QA repro -> Backend/Frontend fix -> QA verification -> Techlead sign-off',
+    id: "bugfix-hotfix",
+    label: "Bugfix Flow",
+    description:
+      "QA repro -> Backend/Frontend fix -> QA verification -> Techlead sign-off",
   },
   {
-    id: 'security-audit',
-    label: 'Security Audit',
-    description: 'PO -> Research & Auditor scan -> Backend hardening -> QA check',
+    id: "security-audit",
+    label: "Security Audit",
+    description:
+      "PO -> Research & Auditor scan -> Backend hardening -> QA check",
   },
   {
-    id: 'error-recovery',
-    label: 'Error & Recovery',
-    description: 'Simulates a tool failure alert and recovery back to working/idle',
+    id: "error-recovery",
+    label: "Error & Recovery",
+    description:
+      "Simulates a tool failure alert and recovery back to working/idle",
   },
 ];
 
@@ -267,26 +279,24 @@ export interface OfficeStateSnapshot {
 
 export type WsServerMessage =
   | {
-      type: 'snapshot';
+      type: "snapshot";
       payload: OfficeStateSnapshot;
     }
   | {
-      type: 'event';
+      type: "event";
       payload: {
         event: NormalizedOfficeEvent;
         state: OfficeStateSnapshot;
       };
     }
   | {
-      type: 'pong';
+      type: "pong";
       payload: {
         serverTime: string;
       };
     };
 
-export type WsClientMessage =
-  | { type: 'ping' }
-  | { type: 'request_snapshot' };
+export type WsClientMessage = { type: "ping" } | { type: "request_snapshot" };
 
 export interface ApiHealthResponse {
   ok: true;
@@ -318,19 +328,21 @@ export interface ApiErrorResponse {
 }
 
 export function isRoomId(value: unknown): value is RoomId {
-  return typeof value === 'string' && (ROOM_IDS as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (ROOM_IDS as readonly string[]).includes(value)
+  );
 }
 
 export function isHookEventName(value: unknown): value is HookEventName {
   return (
-    typeof value === 'string' &&
+    typeof value === "string" &&
     (HOOK_EVENT_NAMES as readonly string[]).includes(value)
   );
 }
 
 export function isDemoScenarioId(value: unknown): value is DemoScenarioId {
   return (
-    typeof value === 'string' &&
+    typeof value === "string" &&
     DEMO_SCENARIOS.some((scenario) => scenario.id === value)
   );
 }
@@ -339,21 +351,21 @@ export function createInitialRooms(
   nowIso: string = new Date().toISOString(),
 ): Record<RoomId, RoomState> {
   return {
-    'second-brain': createIdleRoom('second-brain', nowIso),
-    ba: createIdleRoom('ba', nowIso),
-    techlead: createIdleRoom('techlead', nowIso),
-    backend: createIdleRoom('backend', nowIso),
-    frontend: createIdleRoom('frontend', nowIso),
-    auditor: createIdleRoom('auditor', nowIso),
-    'qa-tester': createIdleRoom('qa-tester', nowIso),
-    research: createIdleRoom('research', nowIso),
+    "second-brain": createIdleRoom("second-brain", nowIso),
+    ba: createIdleRoom("ba", nowIso),
+    techlead: createIdleRoom("techlead", nowIso),
+    backend: createIdleRoom("backend", nowIso),
+    frontend: createIdleRoom("frontend", nowIso),
+    auditor: createIdleRoom("auditor", nowIso),
+    "qa-tester": createIdleRoom("qa-tester", nowIso),
+    research: createIdleRoom("research", nowIso),
   };
 }
 
 function createIdleRoom(id: RoomId, nowIso: string): RoomState {
   return {
     id,
-    status: 'idle',
+    status: "idle",
     activeTask: null,
     lastTool: null,
     lastModel: null,
@@ -368,7 +380,7 @@ export function createInitialSnapshot(
   nowIso: string = new Date().toISOString(),
 ): OfficeStateSnapshot {
   return {
-    mode: 'live',
+    mode: "live",
     connectedClients: 0,
     rooms: createInitialRooms(nowIso),
     activeLinks: [],

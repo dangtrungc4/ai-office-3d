@@ -35,16 +35,18 @@ export default function App() {
   };
 
   return (
-    <div className="bg-tech-grid flex h-screen w-screen flex-col overflow-hidden text-slate-100">
-      {/* Top KPI Bar */}
-      <TopBar
-        snapshot={snapshot}
-        connectionStatus={connectionStatus}
-        onReconnect={reconnectNow}
-      />
+    <div className="bg-tech-grid flex h-dvh w-screen flex-col overflow-hidden text-slate-900">
+      {/* Top KPI Bar — pinned, never clipped */}
+      <div className="shrink-0">
+        <TopBar
+          snapshot={snapshot}
+          connectionStatus={connectionStatus}
+          onReconnect={reconnectNow}
+        />
+      </div>
 
       {/* 3D Viewport + Floating Tactical HUD */}
-      <main className="relative flex-1 overflow-hidden">
+      <main className="relative min-h-0 flex-1 overflow-hidden">
         <OfficeCanvas
           snapshot={snapshot}
           selectedRoomId={selectedRoomId}
@@ -52,13 +54,13 @@ export default function App() {
           onSelectRoom={selectRoom}
         />
 
-        {/* Floating HUD Layer */}
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-3 sm:p-4">
+        {/* Floating HUD Layer — strictly bounded inside main */}
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-2 p-2.5 sm:p-3.5">
           {/* Top-right Room Inspector + Status Toast */}
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex min-h-0 items-start justify-between gap-3">
             <div>
               {connectionStatus === 'disconnected' && lastErrorMessage && (
-                <div className="pointer-events-auto rounded-lg border border-amber-500/40 bg-amber-950/75 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-md">
+                <div className="pointer-events-auto rounded-lg border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-xs font-medium text-amber-900 shadow-sm backdrop-blur-md">
                   {lastErrorMessage}
                 </div>
               )}
@@ -76,7 +78,7 @@ export default function App() {
           </div>
 
           {/* Bottom Row: Live Activity Feed (Left) + Demo Controls (Right) */}
-          <div className="flex flex-col-reverse items-start justify-between gap-3 lg:flex-row lg:items-end">
+          <div className="flex flex-col-reverse items-start justify-between gap-2.5 lg:flex-row lg:items-end">
             <EventFeed
               events={snapshot.recentEvents}
               filterRoomId={feedFilterRoomId}

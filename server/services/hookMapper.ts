@@ -4,7 +4,7 @@ import {
   type LinkKind,
   type RawHookPayload,
   type RoomId,
-} from '../../shared/protocol';
+} from "../../shared/protocol";
 
 export interface HookMapResult {
   roomId: RoomId;
@@ -18,14 +18,14 @@ export interface HookMapResult {
   shouldUpdateCache: boolean;
 }
 
-const RESEARCH_TOOL_PREFIXES = ['browser_', 'fetch_'];
+const RESEARCH_TOOL_PREFIXES = ["browser_", "fetch_"];
 const RESEARCH_TOOL_EXACT = new Set([
-  'search_web',
-  'read_url_content',
-  'web_search',
+  "search_web",
+  "read_url_content",
+  "web_search",
 ]);
 
-const DELEGATION_TOOLS = new Set(['invoke_subagent', 'send_message']);
+const DELEGATION_TOOLS = new Set(["invoke_subagent", "send_message"]);
 
 const SENSITIVE_KEY_VALUE_RE =
   /\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|pwd|api[_-]?key|apikey|credential|private[_-]?key|auth(?:orization)?))\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
@@ -34,19 +34,20 @@ const AUTH_HEADER_RE =
 const BEARER_OR_BASIC_RE = /\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/-]+=*/gi;
 const CLI_SECRET_FLAG_RE =
   /(--(?:token|password|passwd|secret|api[-_]?key|apikey|auth))\s+(?:"[^"]*"|'[^']*'|[^\s]+)/gi;
-const URL_CREDENTIALS_RE = /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^/\s:@]+):([^/\s@]+)@/g;
+const URL_CREDENTIALS_RE =
+  /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^/\s:@]+):([^/\s@]+)@/g;
 const KNOWN_TOKEN_RE =
   /\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|(?:sk|glpat|xoxb|AIza)[A-Za-z0-9_-]{12,})\b/g;
 
 export function sanitizeText(raw: string, maxLength = 100): string {
   const cleaned = raw
-    .replace(AUTH_HEADER_RE, 'Authorization: [REDACTED]')
-    .replace(BEARER_OR_BASIC_RE, '[REDACTED]')
-    .replace(URL_CREDENTIALS_RE, '$1[REDACTED]@')
-    .replace(CLI_SECRET_FLAG_RE, '$1 [REDACTED]')
-    .replace(SENSITIVE_KEY_VALUE_RE, '$1=[REDACTED]')
-    .replace(KNOWN_TOKEN_RE, '[REDACTED]')
-    .replace(/\s+/g, ' ')
+    .replace(AUTH_HEADER_RE, "Authorization: [REDACTED]")
+    .replace(BEARER_OR_BASIC_RE, "[REDACTED]")
+    .replace(URL_CREDENTIALS_RE, "$1[REDACTED]@")
+    .replace(CLI_SECRET_FLAG_RE, "$1 [REDACTED]")
+    .replace(SENSITIVE_KEY_VALUE_RE, "$1=[REDACTED]")
+    .replace(KNOWN_TOKEN_RE, "[REDACTED]")
+    .replace(/\s+/g, " ")
     .trim();
 
   if (cleaned.length <= maxLength) {
@@ -59,23 +60,23 @@ const SENSITIVE_PATH_RE =
   /(?:^|\/)(?:\.ssh\/|\.aws\/|\.env(?:\.[^/]+)?$|id_rsa[^/]*$|id_ed25519[^/]*$|[^/]+\.(?:pem|key)$)/i;
 
 export function shortenPath(rawPath: string): string {
-  const normalized = rawPath.replace(/\\/g, '/').trim();
+  const normalized = rawPath.replace(/\\/g, "/").trim();
 
   if (SENSITIVE_PATH_RE.test(normalized)) {
-    return '[REDACTED_PATH]';
+    return "[REDACTED_PATH]";
   }
 
   const knownMarkers = [
-    'server/',
-    'scripts/',
-    'src/',
-    'tests/',
-    'shared/',
-    'docs/',
-    '.agents/',
-    'PROJECT_CONTEXT.md',
-    'index.html',
-    'package.json',
+    "server/",
+    "scripts/",
+    "src/",
+    "tests/",
+    "shared/",
+    "docs/",
+    ".agents/",
+    "PROJECT_CONTEXT.md",
+    "index.html",
+    "package.json",
   ];
 
   for (const marker of knownMarkers) {
@@ -86,100 +87,97 @@ export function shortenPath(rawPath: string): string {
   }
 
   const anonymized = normalized
-    .replace(/^[A-Za-z]:\/Users\/[^/]+\//i, '~/')
-    .replace(/^\/(?:Users|home)\/[^/]+\//, '~/');
+    .replace(/^[A-Za-z]:\/Users\/[^/]+\//i, "~/")
+    .replace(/^\/(?:Users|home)\/[^/]+\//, "~/");
 
-  const parts = anonymized.split('/').filter(Boolean);
+  const parts = anonymized.split("/").filter(Boolean);
   if (parts.length <= 3) {
     return anonymized;
   }
-  return parts.slice(-3).join('/');
+  return parts.slice(-3).join("/");
 }
 
 function mapTextToRoom(text: string): RoomId | undefined {
   const lower = text.toLowerCase();
 
   if (
-    lower.includes('auditor') ||
-    lower.includes('security') ||
-    lower.includes('idor') ||
-    lower.includes('npm audit') ||
-    lower.includes('bandit')
+    lower.includes("auditor") ||
+    lower.includes("security") ||
+    lower.includes("idor") ||
+    lower.includes("npm audit") ||
+    lower.includes("bandit")
   ) {
-    return 'auditor';
+    return "auditor";
   }
 
   if (
-    lower.includes('qa-tester') ||
+    lower.includes("qa-tester") ||
     /\bqa\b/.test(lower) ||
-    lower.includes('tests/') ||
-    lower.includes('vitest') ||
-    lower.includes('playwright') ||
-    lower.includes('npm test') ||
-    lower.includes('pytest')
+    lower.includes("tests/") ||
+    lower.includes("vitest") ||
+    lower.includes("playwright") ||
+    lower.includes("npm test") ||
+    lower.includes("pytest")
   ) {
-    return 'qa-tester';
+    return "qa-tester";
   }
 
   if (
-    lower.includes('techlead') ||
-    lower.includes('tech-lead') ||
-    lower.includes('architecture') ||
-    lower.includes('eslint') ||
+    lower.includes("techlead") ||
+    lower.includes("tech-lead") ||
+    lower.includes("architecture") ||
+    lower.includes("eslint") ||
     /\btsc\b/.test(lower) ||
-    lower.includes('vite build') ||
+    lower.includes("vite build") ||
     /\bgit\s+/.test(lower)
   ) {
-    return 'techlead';
+    return "techlead";
   }
 
   if (
-    lower.includes('frontend') ||
-    lower.includes('src/') ||
-    lower.includes('index.html') ||
-    lower.includes('components') ||
-    lower.includes('scene')
+    lower.includes("frontend") ||
+    lower.includes("src/") ||
+    lower.includes("index.html") ||
+    lower.includes("components") ||
+    lower.includes("scene")
   ) {
-    return 'frontend';
+    return "frontend";
   }
 
   if (
-    lower.includes('backend') ||
-    lower.includes('server/') ||
-    lower.includes('scripts/') ||
-    lower.includes('.agents/hooks.json') ||
-    lower.includes('tsx') ||
-    lower.includes('node scripts/') ||
+    lower.includes("backend") ||
+    lower.includes("server/") ||
+    lower.includes("scripts/") ||
+    lower.includes(".agents/hooks.json") ||
+    lower.includes("tsx") ||
+    lower.includes("node scripts/") ||
     /curl\s+.*\/api/.test(lower) ||
     /\bapi\b/.test(lower)
   ) {
-    return 'backend';
+    return "backend";
   }
 
-  if (
-    lower.includes('research') ||
-    lower.includes('browser')
-  ) {
-    return 'research';
+  if (lower.includes("research") || lower.includes("browser")) {
+    return "research";
   }
 
   if (
     /\bba\b/.test(lower) ||
-    lower.includes('business analyst') ||
-    lower.includes('docs/') ||
-    lower.includes('project_context.md') ||
-    lower.includes('specs')
+    lower.includes("business analyst") ||
+    lower.includes("docs/") ||
+    lower.includes("project_context.md") ||
+    lower.includes("specs")
   ) {
-    return 'ba';
+    return "ba";
   }
 
   if (
     /\bpo\b/.test(lower) ||
-    lower.includes('second-brain') ||
-    lower.includes('second_brain') ||
-    lower.includes('product owner')
+    lower.includes("second-brain") ||
+    lower.includes("second_brain") ||
+    lower.includes("product owner")
   ) {
-    return 'second-brain';
+    return "second-brain";
   }
 
   return undefined;
@@ -188,26 +186,26 @@ function mapTextToRoom(text: string): RoomId | undefined {
 function collectArgPaths(args?: Record<string, unknown>): string[] {
   if (!args) return [];
   const candidateKeys = [
-    'Path',
-    'path',
-    'TargetFile',
-    'targetFile',
-    'DirectoryPath',
-    'directoryPath',
-    'PathsToSearch',
-    'pathsToSearch',
-    'file',
-    'files',
+    "Path",
+    "path",
+    "TargetFile",
+    "targetFile",
+    "DirectoryPath",
+    "directoryPath",
+    "PathsToSearch",
+    "pathsToSearch",
+    "file",
+    "files",
   ];
 
   const results: string[] = [];
   for (const key of candidateKeys) {
     const val = args[key];
-    if (typeof val === 'string' && val.trim()) {
+    if (typeof val === "string" && val.trim()) {
       results.push(val);
     } else if (Array.isArray(val)) {
       for (const item of val) {
-        if (typeof item === 'string' && item.trim()) {
+        if (typeof item === "string" && item.trim()) {
           results.push(item);
         }
       }
@@ -216,13 +214,17 @@ function collectArgPaths(args?: Record<string, unknown>): string[] {
   return results;
 }
 
-function extractCommandLine(args?: Record<string, unknown>): string | undefined {
+function extractCommandLine(
+  args?: Record<string, unknown>,
+): string | undefined {
   if (!args) return undefined;
   const val = args.CommandLine ?? args.commandLine ?? args.command ?? args.cmd;
-  return typeof val === 'string' && val.trim() ? val : undefined;
+  return typeof val === "string" && val.trim() ? val : undefined;
 }
 
-function detectRoomFromArgsAndAgent(payload: RawHookPayload): RoomId | undefined {
+function detectRoomFromArgsAndAgent(
+  payload: RawHookPayload,
+): RoomId | undefined {
   if (payload.agentName) {
     const fromAgent = mapTextToRoom(payload.agentName);
     if (fromAgent) return fromAgent;
@@ -250,7 +252,9 @@ function isResearchTool(toolName?: string): boolean {
   return RESEARCH_TOOL_PREFIXES.some((prefix) => toolName.startsWith(prefix));
 }
 
-function extractDelegationTarget(args?: Record<string, unknown>): RoomId | undefined {
+function extractDelegationTarget(
+  args?: Record<string, unknown>,
+): RoomId | undefined {
   if (!args) return undefined;
   const candidateFields = [
     args.Recipient,
@@ -264,7 +268,7 @@ function extractDelegationTarget(args?: Record<string, unknown>): RoomId | undef
   ];
 
   for (const value of candidateFields) {
-    if (typeof value === 'string' && value.trim()) {
+    if (typeof value === "string" && value.trim()) {
       const trimmed = value.trim();
       if (isRoomId(trimmed)) {
         return trimmed;
@@ -277,35 +281,40 @@ function extractDelegationTarget(args?: Record<string, unknown>): RoomId | undef
   return undefined;
 }
 
-function resolveStatus(payload: RawHookPayload): { status: AgentStatus; isError: boolean } {
-  const hasError = Boolean(payload.error) || payload.terminationReason === 'error';
+function resolveStatus(payload: RawHookPayload): {
+  status: AgentStatus;
+  isError: boolean;
+} {
+  const hasError =
+    Boolean(payload.error) || payload.terminationReason === "error";
   if (hasError) {
-    return { status: 'error', isError: true };
+    return { status: "error", isError: true };
   }
 
   switch (payload.hookEventName) {
-    case 'SessionStart':
-    case 'PreToolUse':
-    case 'PreInvocation':
-      return { status: 'working', isError: false };
-    case 'PostToolUse':
-    case 'PostInvocation':
-      return { status: 'waiting', isError: false };
-    case 'Stop':
-      return { status: 'idle', isError: false };
+    case "SessionStart":
+    case "PreToolUse":
+    case "PreInvocation":
+      return { status: "working", isError: false };
+    case "PostToolUse":
+    case "PostInvocation":
+      return { status: "waiting", isError: false };
+    case "Stop":
+      return { status: "idle", isError: false };
   }
 }
 
-function buildSummary(
-  payload: RawHookPayload,
-  targetRoomId?: RoomId,
-): string {
+function buildSummary(payload: RawHookPayload, targetRoomId?: RoomId): string {
   if (payload.error) {
     const errMsg =
-      typeof payload.error === 'string'
+      typeof payload.error === "string"
         ? payload.error
-        : payload.error.message ?? payload.error.code ?? 'Tool execution failed';
-    const prefix = payload.toolCall?.name ? `${payload.toolCall.name} error: ` : 'Error: ';
+        : (payload.error.message ??
+          payload.error.code ??
+          "Tool execution failed");
+    const prefix = payload.toolCall?.name
+      ? `${payload.toolCall.name} error: `
+      : "Error: ";
     return sanitizeText(`${prefix}${errMsg}`, 110);
   }
 
@@ -332,7 +341,7 @@ function buildSummary(
     }
 
     const queryOrUrl = args?.Query ?? args?.query ?? args?.Url ?? args?.url;
-    if (typeof queryOrUrl === 'string' && queryOrUrl.trim()) {
+    if (typeof queryOrUrl === "string" && queryOrUrl.trim()) {
       return sanitizeText(`${toolName}: ${queryOrUrl}`, 100);
     }
 
@@ -340,7 +349,10 @@ function buildSummary(
   }
 
   if (payload.terminationReason) {
-    return sanitizeText(`${payload.hookEventName} (${payload.terminationReason})`, 90);
+    return sanitizeText(
+      `${payload.hookEventName} (${payload.terminationReason})`,
+      90,
+    );
   }
 
   return payload.hookEventName;
@@ -354,24 +366,30 @@ export function mapHookToOffice(
   const cachedRoom = payload.conversationId
     ? conversationCache.get(payload.conversationId)
     : undefined;
-  const explicitFrom = isRoomId(payload.fromRoomHint) ? payload.fromRoomHint : undefined;
+  const explicitFrom = isRoomId(payload.fromRoomHint)
+    ? payload.fromRoomHint
+    : undefined;
   const toolName = payload.toolCall?.name;
 
   // 1. Explicit override
   if (isRoomId(payload.roomHint)) {
     const roomId = payload.roomHint;
-    const fromRoomId = explicitFrom ?? (cachedRoom && cachedRoom !== roomId ? cachedRoom : undefined);
+    const fromRoomId =
+      explicitFrom ??
+      (cachedRoom && cachedRoom !== roomId ? cachedRoom : undefined);
     const linkKind: LinkKind | undefined = isError
-      ? 'error'
+      ? "error"
       : fromRoomId
-        ? 'delegation'
+        ? "delegation"
         : undefined;
 
     return {
       roomId,
       fromRoomId,
       linkKind,
-      linkLabel: fromRoomId ? sanitizeText(toolName ?? payload.hookEventName, 40) : undefined,
+      linkLabel: fromRoomId
+        ? sanitizeText(toolName ?? payload.hookEventName, 40)
+        : undefined,
       status,
       isError,
       summary: buildSummary(payload),
@@ -382,31 +400,40 @@ export function mapHookToOffice(
   // 2. Browser / Research tools
   if (isResearchTool(toolName)) {
     const fromRoomId =
-      explicitFrom ?? (cachedRoom && cachedRoom !== 'research' ? cachedRoom : undefined);
+      explicitFrom ??
+      (cachedRoom && cachedRoom !== "research" ? cachedRoom : undefined);
     return {
-      roomId: 'research',
+      roomId: "research",
       fromRoomId,
-      linkKind: isError ? 'error' : fromRoomId ? 'tool' : undefined,
-      linkLabel: fromRoomId ? sanitizeText(toolName ?? 'research', 40) : undefined,
+      linkKind: isError ? "error" : fromRoomId ? "tool" : undefined,
+      linkLabel: fromRoomId
+        ? sanitizeText(toolName ?? "research", 40)
+        : undefined,
       status,
       isError,
       summary: buildSummary(payload),
-      shouldUpdateCache: !cachedRoom || cachedRoom === 'second-brain',
+      shouldUpdateCache: !cachedRoom || cachedRoom === "second-brain",
     };
   }
 
   // 3. Subagent / Message delegation
   if (toolName && DELEGATION_TOOLS.has(toolName)) {
-    const originRoom: RoomId = cachedRoom ?? detectRoomFromArgsAndAgent(payload) ?? 'second-brain';
+    const originRoom: RoomId =
+      cachedRoom ?? detectRoomFromArgsAndAgent(payload) ?? "second-brain";
     const targetRoomId = extractDelegationTarget(payload.toolCall?.args);
 
     return {
       roomId: originRoom,
       fromRoomId: explicitFrom,
-      targetRoomId: targetRoomId && targetRoomId !== originRoom ? targetRoomId : undefined,
-      linkKind: isError ? 'error' : targetRoomId === 'second-brain' ? 'report' : 'delegation',
+      targetRoomId:
+        targetRoomId && targetRoomId !== originRoom ? targetRoomId : undefined,
+      linkKind: isError
+        ? "error"
+        : targetRoomId === "second-brain"
+          ? "report"
+          : "delegation",
       linkLabel: sanitizeText(toolName, 40),
-      status: isError ? 'error' : 'waiting',
+      status: isError ? "error" : "waiting",
       isError,
       summary: buildSummary(payload, targetRoomId),
       shouldUpdateCache: !cachedRoom,
@@ -417,14 +444,17 @@ export function mapHookToOffice(
   const detectedRoom = detectRoomFromArgsAndAgent(payload);
   if (detectedRoom) {
     const fromRoomId =
-      explicitFrom ?? (cachedRoom && cachedRoom !== detectedRoom ? cachedRoom : undefined);
-    const shouldUpdateCache = !cachedRoom || cachedRoom === 'second-brain';
+      explicitFrom ??
+      (cachedRoom && cachedRoom !== detectedRoom ? cachedRoom : undefined);
+    const shouldUpdateCache = !cachedRoom || cachedRoom === "second-brain";
 
     return {
       roomId: detectedRoom,
       fromRoomId,
-      linkKind: isError ? 'error' : fromRoomId ? 'tool' : undefined,
-      linkLabel: fromRoomId ? sanitizeText(toolName ?? payload.hookEventName, 40) : undefined,
+      linkKind: isError ? "error" : fromRoomId ? "tool" : undefined,
+      linkLabel: fromRoomId
+        ? sanitizeText(toolName ?? payload.hookEventName, 40)
+        : undefined,
       status,
       isError,
       summary: buildSummary(payload),
@@ -433,11 +463,11 @@ export function mapHookToOffice(
   }
 
   // 6. Conversation cache or fallback to second-brain
-  const fallbackRoom: RoomId = cachedRoom ?? 'second-brain';
+  const fallbackRoom: RoomId = cachedRoom ?? "second-brain";
   return {
     roomId: fallbackRoom,
     fromRoomId: explicitFrom,
-    linkKind: isError && explicitFrom ? 'error' : undefined,
+    linkKind: isError && explicitFrom ? "error" : undefined,
     status,
     isError,
     summary: buildSummary(payload),
