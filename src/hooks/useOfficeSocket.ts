@@ -26,6 +26,34 @@ function getWsUrl(): string {
   return `${protocol}//${window.location.host}/ws`;
 }
 
+export function closeWebSocketSafely(ws: WebSocket): void {
+  ws.onopen = null;
+  ws.onmessage = null;
+  ws.onerror = null;
+  ws.onclose = null;
+
+  if (ws.readyState === WebSocket.CONNECTING) {
+    // Defer closing until the handshake completes so the browser does not abort
+    // the in-flight TCP upgrade socket (avoids Vite ws proxy ECONNABORTED).
+    ws.onopen = () => {
+      try {
+        ws.close(1000, 'Closed before ready');
+      } catch {
+        // ignore close error
+      }
+    };
+    return;
+  }
+
+  if (ws.readyState === WebSocket.OPEN) {
+    try {
+      ws.close(1000, 'Closed cleanly');
+    } catch {
+      // ignore close error
+    }
+  }
+}
+
 export interface UseOfficeSocketResult {
   snapshot: OfficeStateSnapshot;
   connectionStatus: ReturnType<typeof createInitialUiState>['connectionStatus'];
@@ -106,11 +134,7 @@ export function useOfficeSocket(): UseOfficeSocketResult {
 
     clearWsTimers();
     if (wsRef.current) {
-      try {
-        wsRef.current.close();
-      } catch {
-        // ignore close error
-      }
+      closeWebSocketSafely(wsRef.current);
       wsRef.current = null;
     }
 
@@ -129,7 +153,7 @@ export function useOfficeSocket(): UseOfficeSocketResult {
     wsRef.current = ws;
 
     ws.onopen = () => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || wsRef.current !== ws) return;
       backoffRef.current = INITIAL_BACKOFF_MS;
       stopOfflineTimer();
       dispatch({ type: 'SET_CONNECTION_STATUS', status: 'connected', error: null });
@@ -141,14 +165,14 @@ export function useOfficeSocket(): UseOfficeSocketResult {
         // ignore
       }
       pingTimerRef.current = window.setInterval(() => {
-        if (ws.readyState === WebSocket.OPEN) {
+        if (ws.readyState === WebSocket.OPEN && wsRef.current === ws) {
           ws.send(JSON.stringify({ type: 'ping' }));
         }
       }, 25000);
     };
 
     ws.onmessage = (msgEvent) => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || wsRef.current !== ws) return;
       try {
         const parsed = JSON.parse(String(msgEvent.data)) as WsServerMessage;
         if (parsed.type === 'snapshot') {
@@ -177,7 +201,7 @@ export function useOfficeSocket(): UseOfficeSocketResult {
     };
 
     ws.onclose = () => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || wsRef.current !== ws) return;
       clearWsTimers();
       wsRef.current = null;
 
@@ -205,41 +229,55 @@ export function useOfficeSocket(): UseOfficeSocketResult {
 
   // Initial state fetch + WS connect
   useEffect(() => {
+    let effectDisposed = false;
     unmountedRef.current = false;
+    const abortController = new AbortController();
 
     const loadInitialState = async () => {
       try {
         const res = await fetch('/api/state', {
           headers: { Accept: 'application/json' },
+          signal: abortController.signal,
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data: unknown = await res.json();
         const safeSnap = sanitizeSnapshot(data);
         if (!safeSnap) throw new Error('Invalid state snapshot');
-        if (!unmountedRef.current) {
+        if (!effectDisposed && !unmountedRef.current) {
           dispatch({ type: 'SET_SNAPSHOT', snapshot: safeSnap });
         }
-      } catch {
-        // Backend unreachable -> activate Client Offline Demo Fallback seamlessly
-        if (!unmountedRef.current) {
-          dispatch({ type: 'ENABLE_OFFLINE_DEMO' });
+      } catch (err) {
+        if (
+          effectDisposed ||
+          unmountedRef.current ||
+          (err instanceof DOMException && err.name === 'AbortError')
+        ) {
+          return;
         }
+        // Backend unreachable -> activate Client Offline Demo Fallback seamlessly
+        dispatch({ type: 'ENABLE_OFFLINE_DEMO' });
       }
     };
 
     void loadInitialState();
-    connectWs();
+
+    // Defer WebSocket creation past React StrictMode's synchronous mount/unmount cycle
+    // so dev mode does not open and immediately abort a CONNECTING handshake.
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      if (!effectDisposed && !unmountedRef.current) {
+        connectWs();
+      }
+    }, 0);
 
     return () => {
+      effectDisposed = true;
       unmountedRef.current = true;
+      abortController.abort();
       clearWsTimers();
       stopOfflineTimer();
       if (wsRef.current) {
-        try {
-          wsRef.current.close();
-        } catch {
-          // ignore
-        }
+        closeWebSocketSafely(wsRef.current);
         wsRef.current = null;
       }
     };

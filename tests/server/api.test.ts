@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import net from 'node:net';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -326,6 +327,65 @@ describe('Telemetry REST API, WebSocket, and hook-bridge', () => {
     ).rejects.toThrow();
 
     validWs.close();
+  });
+
+  it('handles abrupt WebSocket disconnects and upgrade aborts without crashing', async () => {
+    const { instance, baseUrl, wsUrl } = await startTestServer();
+    serverInstance = instance;
+
+    // 1. Abrupt TCP termination right after opening
+    const abruptWs = new WebSocket(wsUrl, { origin: 'http://localhost:5173' });
+    abruptWs.on('error', () => {
+      // Ignore client-side socket abort error
+    });
+    await new Promise<void>((resolve, reject) => {
+      abruptWs.once('open', () => {
+        abruptWs.terminate();
+        resolve();
+      });
+      abruptWs.once('error', reject);
+    });
+
+    // 2. Raw TCP socket aborted mid-upgrade
+    const addr = instance.httpServer.address();
+    if (!addr || typeof addr === 'string') {
+      throw new Error('Expected TCP address');
+    }
+    await new Promise<void>((resolve) => {
+      const sock = net.connect(addr.port, '127.0.0.1');
+      sock.on('error', () => {
+        // Ignore expected reset errors
+      });
+      sock.on('close', () => resolve());
+      sock.on('connect', () => {
+        sock.write(
+          'GET /ws HTTP/1.1\r\n' +
+            `Host: 127.0.0.1:${addr.port}\r\n` +
+            'Origin: http://localhost:5173\r\n' +
+            'Upgrade: websocket\r\n' +
+            'Connection: Upgrade\r\n' +
+            'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n' +
+            'Sec-WebSocket-Version: 13\r\n\r\n',
+        );
+        sock.destroy();
+      });
+    });
+
+    // 3. Server remains healthy and serves subsequent REST & WS connections
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    expect(healthRes.status).toBe(200);
+    const healthJson = (await healthRes.json()) as ApiHealthResponse;
+    expect(healthJson.ok).toBe(true);
+
+    const healthyWs = new WebSocket(wsUrl, { origin: 'http://127.0.0.1:5173' });
+    const firstMsg = await new Promise<WsServerMessage>((resolve, reject) => {
+      healthyWs.once('message', (raw) => {
+        resolve(JSON.parse(raw.toString('utf8')) as WsServerMessage);
+      });
+      healthyWs.once('error', reject);
+    });
+    expect(firstMsg.type).toBe('snapshot');
+    healthyWs.close();
   });
 });
 

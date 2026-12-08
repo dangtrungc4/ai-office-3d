@@ -21,6 +21,21 @@ export const DEFAULT_ALLOWED_ORIGINS = [
 
 export const DEFAULT_MAX_WS_CLIENTS = 50;
 
+const IGNORABLE_SOCKET_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'EPIPE',
+  'ERR_STREAM_PREMATURE_CLOSE',
+]);
+
+function isIgnorableSocketError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null || !('code' in err)) {
+    return false;
+  }
+  const code = (err as { code?: unknown }).code;
+  return typeof code === 'string' && IGNORABLE_SOCKET_ERROR_CODES.has(code);
+}
+
 export interface OfficeServerOptions {
   storeOptions?: OfficeStoreOptions;
   allowedOrigins?: string[];
@@ -73,6 +88,16 @@ export function createOfficeServer(options: OfficeServerOptions = {}): OfficeSer
   app.use(express.json({ limit: '256kb' }));
 
   const httpServer = http.createServer(app);
+  httpServer.on('clientError', (err, socket) => {
+    if (!isIgnorableSocketError(err) && socket.writable) {
+      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      return;
+    }
+    if (!socket.destroyed) {
+      socket.destroy();
+    }
+  });
+
   const wss = new WebSocketServer({
     server: httpServer,
     path: '/ws',
@@ -88,6 +113,21 @@ export function createOfficeServer(options: OfficeServerOptions = {}): OfficeSer
       }
       done(true);
     },
+  });
+
+  wss.on('error', (err) => {
+    if (!isIgnorableSocketError(err)) {
+      console.warn('[ai-office-3d] WebSocket server error:', err.message);
+    }
+  });
+
+  wss.on('wsClientError', (err, socket) => {
+    if (!isIgnorableSocketError(err)) {
+      console.warn('[ai-office-3d] WebSocket upgrade error:', err.message);
+    }
+    if (!socket.destroyed) {
+      socket.destroy();
+    }
   });
 
   app.use(
@@ -118,11 +158,26 @@ export function createOfficeServer(options: OfficeServerOptions = {}): OfficeSer
     res.status(status).json(payload);
   });
 
+  function sendWsMessage(socket: WebSocket, message: WsServerMessage): void {
+    if (socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    try {
+      socket.send(JSON.stringify(message));
+    } catch {
+      // Ignore write errors on closing sockets
+    }
+  }
+
   function broadcast(message: WsServerMessage): void {
     const serialized = JSON.stringify(message);
     for (const client of wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
-        client.send(serialized);
+        try {
+          client.send(serialized);
+        } catch {
+          // Ignore write errors on closing sockets
+        }
       }
     }
   }
@@ -145,12 +200,21 @@ export function createOfficeServer(options: OfficeServerOptions = {}): OfficeSer
   });
 
   wss.on('connection', (socket) => {
+    socket.on('error', (err) => {
+      if (!isIgnorableSocketError(err)) {
+        console.warn('[ai-office-3d] WebSocket client error:', err.message);
+      }
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        socket.terminate();
+      }
+      store.setConnectedClients(wss.clients.size);
+    });
+
     store.setConnectedClients(wss.clients.size);
-    const snapshotMsg: WsServerMessage = {
+    sendWsMessage(socket, {
       type: 'snapshot',
       payload: store.getSnapshot(),
-    };
-    socket.send(JSON.stringify(snapshotMsg));
+    });
 
     socket.on('message', (rawData) => {
       let parsed: WsClientMessage;
@@ -164,17 +228,15 @@ export function createOfficeServer(options: OfficeServerOptions = {}): OfficeSer
       if (!parsed || typeof parsed !== 'object') return;
 
       if (parsed.type === 'ping') {
-        const pong: WsServerMessage = {
+        sendWsMessage(socket, {
           type: 'pong',
           payload: { serverTime: new Date().toISOString() },
-        };
-        socket.send(JSON.stringify(pong));
+        });
       } else if (parsed.type === 'request_snapshot') {
-        const snap: WsServerMessage = {
+        sendWsMessage(socket, {
           type: 'snapshot',
           payload: store.getSnapshot(),
-        };
-        socket.send(JSON.stringify(snap));
+        });
       }
     });
 
